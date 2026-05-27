@@ -26,12 +26,13 @@ def get_image_dimensions(path):
     return dims["width"], dims["height"]
 
 def find_input_image(input_dir="input"):
+    images = []
     for ext in ("*.png", "*.jpg", "*.jpeg"):
-        images = glob.glob(os.path.join(input_dir, ext))
-        if images:
-            return images[0]
-    print(f"No images found in {input_dir}/")
-    sys.exit(1)
+        images.extend(glob.glob(os.path.join(input_dir, ext)))
+    if not images:
+        print(f"No images found in {input_dir}/")
+        sys.exit(1)
+    return max(images, key=os.path.getmtime)
 
 def build_command(input_path, output_path, width, strip_height, trimmed_height):
     return [
@@ -51,8 +52,8 @@ def main():
     print(f"Image: {os.path.basename(input_path)} ({width}x{height})")
 
     try:
-        n = int(input("Number of strips: "))
-    except ValueError:
+        n = int(sys.argv[1]) if len(sys.argv) > 1 else int(input("Number of strips: "))
+    except (ValueError, IndexError):
         print("Enter a number")
         sys.exit(1)
 
@@ -66,8 +67,7 @@ def main():
 
     geo = calc_strip_geometry(width, height, n)
 
-    basename = os.path.splitext(os.path.basename(input_path))[0]
-    output_path = os.path.join("output", f"{basename}_stitched_{n}.png")
+    output_path = os.path.join("output", "sliced.png")
     os.makedirs("output", exist_ok=True)
 
     cmd = build_command(input_path, output_path, geo["width"], geo["strip_height"], geo["trimmed_height"])
