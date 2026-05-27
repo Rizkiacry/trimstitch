@@ -1,0 +1,80 @@
+import subprocess
+import sys
+import os
+import glob
+
+def calc_strip_geometry(width, height, n):
+    strip_height = height // n
+    trimmed_height = strip_height * n
+    return {
+        "width": width,
+        "strip_height": strip_height,
+        "trimmed_height": trimmed_height,
+    }
+
+def get_image_dimensions(path):
+    result = subprocess.run(
+        ["ffprobe", "-v", "error", "-show_entries", "stream=width,height",
+         "-of", "default=noprint_wrappers=1", path],
+        capture_output=True, text=True, check=True
+    )
+    dims = {}
+    for line in result.stdout.strip().split("\n"):
+        if "=" in line:
+            k, v = line.split("=", 1)
+            dims[k] = int(v)
+    return dims["width"], dims["height"]
+
+def find_input_image(input_dir="input"):
+    for ext in ("*.png", "*.jpg", "*.jpeg"):
+        images = glob.glob(os.path.join(input_dir, ext))
+        if images:
+            return images[0]
+    print(f"No images found in {input_dir}/")
+    sys.exit(1)
+
+def build_command(input_path, output_path, width, strip_height, trimmed_height):
+    return [
+        "magick", input_path,
+        "-crop", f"{width}x{trimmed_height}+0+0",
+        "+repage",
+        "-crop", f"{width}x{strip_height}",
+        "+repage",
+        "+append",
+        output_path
+    ]
+
+def main():
+    input_path = find_input_image()
+    width, height = get_image_dimensions(input_path)
+
+    print(f"Image: {os.path.basename(input_path)} ({width}x{height})")
+
+    try:
+        n = int(input("Number of strips: "))
+    except ValueError:
+        print("Enter a number")
+        sys.exit(1)
+
+    if n < 1:
+        print("N must be >= 1")
+        sys.exit(1)
+
+    if n > height:
+        print(f"N ({n}) exceeds image height ({height})")
+        sys.exit(1)
+
+    geo = calc_strip_geometry(width, height, n)
+
+    basename = os.path.splitext(os.path.basename(input_path))[0]
+    output_path = os.path.join("output", f"{basename}_stitched_{n}.png")
+    os.makedirs("output", exist_ok=True)
+
+    cmd = build_command(input_path, output_path, geo["width"], geo["strip_height"], geo["trimmed_height"])
+    print(f"Running: {' '.join(cmd)}")
+    subprocess.run(cmd, check=True)
+    print(f"Done \u2192 {output_path}")
+    print(f"Output: {geo['width'] * n}x{geo['strip_height']}")
+
+if __name__ == "__main__":
+    main()
