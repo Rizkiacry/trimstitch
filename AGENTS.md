@@ -1,19 +1,29 @@
 # trimstitch — AGENTS.md
 
-## Project state
+## Usage
 
-Early skeleton. No code yet.
+```
+just slice N           # slice newest image in ~/storage/downloads → sliced.png
+```
 
-- `input/` — source media (currently: Chrome screenshots)
-- `output/` — processed results (empty)
-- `scripts/` — future tooling (empty package.json)
+## Default dirs
 
-Name suggests trimming/stitching media.
+Input/output both default to `~/storage/downloads` (Android Termux storage). Override:
 
-## Available tooling
+```
+python3 scripts/trimstitch.py N [input_dir] [output_dir]
+```
 
-- Node v25.8.0, npm, Python 3.13.12, ffmpeg — all available on `$PATH`
+## Script
 
-## Next steps
+- `scripts/trimstitch.py` — finds most recent image in input dir, slices into N equal strips, stitches side-by-side, saves `sliced.png` to output dir
+- `scripts/test_trimstitch.py` — 7 unit tests
+- `justfile` — `just slice N` entry point
 
-Start by writing SPEC.md (project spec) before any implementation.
+## Tooling
+
+- Python 3.13, ffmpeg, ImageMagick 7 (`magick`), `just` — all on `$PATH`
+
+## Git
+
+Repo: https://github.com/Rizkiacry/trimstitch

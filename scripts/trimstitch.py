@@ -3,6 +3,9 @@ import sys
 import os
 import glob
 
+HOME = os.path.expanduser("~")
+DEFAULT_DIR = os.path.join(HOME, "storage", "downloads")
+
 def calc_strip_geometry(width, height, n):
     strip_height = height // n
     trimmed_height = strip_height * n
@@ -25,7 +28,7 @@ def get_image_dimensions(path):
             dims[k] = int(v)
     return dims["width"], dims["height"]
 
-def find_input_image(input_dir="input"):
+def find_input_image(input_dir=DEFAULT_DIR):
     images = []
     for ext in ("*.png", "*.jpg", "*.jpeg"):
         images.extend(glob.glob(os.path.join(input_dir, ext)))
@@ -46,16 +49,25 @@ def build_command(input_path, output_path, width, strip_height, trimmed_height):
     ]
 
 def main():
-    input_path = find_input_image()
+    n = None
+    input_dir = DEFAULT_DIR
+    output_dir = DEFAULT_DIR
+
+    args = sys.argv[1:]
+    if len(args) >= 1:
+        n = int(args[0])
+    if len(args) >= 2:
+        input_dir = args[1]
+    if len(args) >= 3:
+        output_dir = args[2]
+
+    input_path = find_input_image(input_dir)
     width, height = get_image_dimensions(input_path)
 
     print(f"Image: {os.path.basename(input_path)} ({width}x{height})")
 
-    try:
-        n = int(sys.argv[1]) if len(sys.argv) > 1 else int(input("Number of strips: "))
-    except (ValueError, IndexError):
-        print("Enter a number")
-        sys.exit(1)
+    if n is None:
+        n = int(input("Number of strips: "))
 
     if n < 1:
         print("N must be >= 1")
@@ -67,8 +79,8 @@ def main():
 
     geo = calc_strip_geometry(width, height, n)
 
-    output_path = os.path.join("output", "sliced.png")
-    os.makedirs("output", exist_ok=True)
+    output_path = os.path.join(output_dir, "sliced.png")
+    os.makedirs(output_dir, exist_ok=True)
 
     cmd = build_command(input_path, output_path, geo["width"], geo["strip_height"], geo["trimmed_height"])
     print(f"Running: {' '.join(cmd)}")
