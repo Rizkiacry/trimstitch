@@ -1,4 +1,7 @@
 import unittest
+import sys
+import os
+sys.path.insert(0, os.path.dirname(__file__))
 from trimstitch import calc_strip_geometry, build_command
 
 class TestCalcStripGeometry(unittest.TestCase):
