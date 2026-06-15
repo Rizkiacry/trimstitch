@@ -8,11 +8,14 @@ just slice N           # slice newest image in ~/storage/downloads → sliced.pn
 
 ## Default dirs
 
-Input/output both default to `~/storage/downloads` (Android Termux storage). Override:
+Input/output both default to `~/Downloads/`. Override:
 
 ```
+just slice N [input_dir] [output_dir]
 python3 scripts/trimstitch.py N [input_dir] [output_dir]
 ```
+
+If `output_dir` doesn't exist, it'll be created automatically.
 
 ## Script
 
